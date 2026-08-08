@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 
-import RenewalNoticePopup from "@/components/layout/RenewalNoticePopup";
 import VisitorLogger from "@/components/visitor/VisitorLogger";
 
 import "./globals.css";
@@ -33,7 +32,6 @@ export default function RootLayout({
     >
       <body className="flex min-h-full flex-col">
         <VisitorLogger />
-        <RenewalNoticePopup />
         {children}
       </body>
     </html>
