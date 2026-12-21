@@ -8,6 +8,8 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
+import SeoEditor from "./SeoEditor";
+
 const deployItems = [
   "AWS Lambda API 연결",
   "DynamoDB 예약 테이블 연결",
@@ -25,6 +27,8 @@ export default function AdminSettingsPage() {
           센터 정보, 알림, 배포 준비 상태를 관리합니다.
         </p>
       </section>
+
+      <SeoEditor />
 
       <section className="grid gap-6 xl:grid-cols-3">
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm xl:col-span-2">

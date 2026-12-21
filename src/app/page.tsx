@@ -10,10 +10,43 @@ import FAQ from "@/components/home/FAQ";
 import ReservationCTA from "@/components/home/ReservationCTA";
 import Footer from "@/components/layout/Footer";
 
+import ProgramGuide from "@/components/ProgramGuide";
+import { siteUrl } from "@/lib/site";
+import { loadMetadata } from "@/lib/seoStore";
+
+export const revalidate = 3600;
+
+export function generateMetadata() {
+  return loadMetadata("/");
+}
+
+const business = {
+  "@context": "https://schema.org",
+  "@type": "LocalBusiness",
+  "@id": siteUrl + "/#business",
+  name: "성산스쿠버",
+  alternateName: "SEONG SAN SCUBA",
+  url: siteUrl + "/",
+  telephone: "+82-64-782-6117",
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: "성산읍 일출로 258-5",
+    addressLocality: "서귀포시",
+    addressRegion: "제주특별자치도",
+    addressCountry: "KR",
+  },
+  sameAs: ["https://www.instagram.com/sungsanscuba/"],
+};
+
 export default function Home() {
   return (
     <main className="min-h-screen bg-white">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(business) }}
+      />
       <Hero />
+      <ProgramGuide />
 
       <section id="about" className="scroll-mt-24">
         <AboutSection />

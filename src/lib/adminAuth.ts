@@ -122,7 +122,7 @@ export async function requireAdmin(
 
     return {
       ok: true,
-      payload,
+      payload: { ...payload, menuPermissions: account.menuPermissions },
     };
   } catch (error) {
     console.error(

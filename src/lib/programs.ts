@@ -1,29 +1,31 @@
-export const PROGRAM_OPTIONS = [
-  {
+const experienceDuration = "약 1~2시간";
+
+const programs = {
+  standard: {
     label: "체험 다이빙 1:4",
     value: "체험 다이빙 1:4",
     legacyValues: ["Discover Scuba Diving", "Discover Scuba", "체험 다이빙"],
     shortDescription:
       "강사 1명에 체험객 최대 4명이 함께 진행하는 기본 체험 다이빙",
-    duration: "약 1~2시간",
+    duration: experienceDuration,
     recommendedFor: "일반 여행객 / 친구 / 가족 / 단체",
     price: "69,000원",
     priceDescription: "1인 기준",
     maxGuestsPerInstructor: 4,
   },
-  {
+  smallGroup: {
     label: "체험 다이빙 1:2",
     value: "체험 다이빙 1:2",
     legacyValues: ["프리미엄 체험 다이빙", "커플 체험 다이빙", "키즈 체험 다이빙"],
     shortDescription:
       "강사 1명에 체험객 최대 2명으로 더 여유 있게 진행하는 체험 다이빙",
-    duration: "약 1~2시간",
+    duration: experienceDuration,
     recommendedFor: "아이 동반 / 커플 / 더 세심한 케어가 필요한 분",
     price: "99,000원",
     priceDescription: "1인 기준",
     maxGuestsPerInstructor: 2,
   },
-  {
+  boat: {
     label: "펀 다이빙",
     value: "펀 다이빙",
     legacyValues: ["Fun Diving"],
@@ -31,21 +33,21 @@ export const PROGRAM_OPTIONS = [
     duration: "일정 협의",
     recommendedFor: "자격증 보유 다이버",
     price: "160,000원",
-    priceDescription: "가이드, 보트2회, 장비렌탈" ,
+    priceDescription: "가이드와 보트 다이빙 2회, 장비 대여",
     maxGuestsPerInstructor: undefined,
   },
-  {
+  openWater: {
     label: "오픈워터 코스",
     value: "오픈워터 코스",
     legacyValues: ["Open Water Course", "Open Water"],
     shortDescription: "스쿠버다이빙 입문 자격증 취득 과정",
-    duration: "일정 협의",
+    duration: "2박 3일",
     recommendedFor: "자격증 취득 희망자",
     price: "790,000원",
-    priceDescription: "2박3일 소요",
+    priceDescription: "시작일 협의",
     maxGuestsPerInstructor: undefined,
   },
-  {
+  advanced: {
     label: "어드밴스드 코스",
     value: "어드밴스드 코스",
     legacyValues: ["Advanced Course", "Advanced"],
@@ -56,7 +58,10 @@ export const PROGRAM_OPTIONS = [
     priceDescription: "교육 일정에 따라 협의",
     maxGuestsPerInstructor: undefined,
   },
-];
+};
+
+export const PROGRAM_OPTIONS = Object.values(programs);
+export const { standard, smallGroup, boat, openWater } = programs;
 
 export function normalizeProgramValue(value?: string) {
   const program = String(value || "").trim();

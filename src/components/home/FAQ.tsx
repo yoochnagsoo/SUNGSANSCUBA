@@ -1,5 +1,6 @@
 "use client";
 
+import { openWater } from "@/lib/programs";
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 
@@ -14,7 +15,7 @@ const faqs = [
   },
   {
     q: "PADI 교육은 며칠 정도 걸리나요?",
-    a: "Open Water 과정은 보통 2~3일 정도 소요됩니다. 일정은 예약 상황과 바다 컨디션에 따라 조정됩니다.",
+    a: `Open Water 과정은 ${openWater.duration}입니다. 일정은 예약 상황과 바다 컨디션에 따라 조정됩니다.`,
   },
   {
     q: "날씨가 안 좋으면 어떻게 되나요?",

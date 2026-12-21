@@ -16,6 +16,15 @@ import {
 } from "lucide-react";
 import Footer from "@/components/layout/Footer";
 
+import { openWater } from "@/lib/programs";
+import { loadMetadata } from "@/lib/seoStore";
+
+export const revalidate = 3600;
+
+export function generateMetadata() {
+  return loadMetadata("/padi");
+}
+
 const courses = [
   {
     title: "Discover Scuba Diving",
@@ -28,6 +37,7 @@ const courses = [
   },
   {
     title: "Open Water Diver",
+    isOpenWater: true,
     subtitle: "정식 다이버가 되는 첫 단계",
     description:
       "이론, 제한수역, 개방수역 교육을 통해 독립적인 레크리에이션 다이버로 성장하는 기본 자격 과정입니다.",
@@ -330,11 +340,21 @@ export default function PadiPage() {
                       {course.description}
                     </p>
 
+                    {course.isOpenWater && (
+                      <div className="mt-5 border-t border-white/15 pt-5">
+                        <h2 className="text-lg font-bold text-white">
+                          제주 성산 오픈워터 교육은 며칠 걸리나요?
+                        </h2>
+                        <p className="mt-2 break-keep leading-7 text-slate-300">
+                          성산스쿠버의 PADI 오픈워터 과정은 {openWater.duration}이며 교육비는 {openWater.price}입니다. 희망 날짜와 인원을 알려주세요. 숙박, 교재, 자격증 발급 비용의 포함 여부는 신청 전에 문의해 주세요.
+                        </p>
+                      </div>
+                    )}
                     <Link
                       href="/reservation"
                       className="mt-6 inline-flex items-center gap-2 text-sm font-black text-cyan-200 transition hover:text-white"
                     >
-                      상담 예약하기
+                      {course.isOpenWater ? "오픈워터 일정 문의 및 예약 신청" : "상담 예약하기"}
                       <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
                     </Link>
                   </div>

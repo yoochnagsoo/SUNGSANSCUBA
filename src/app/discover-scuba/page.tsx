@@ -7,23 +7,23 @@ import DepthGuide from "@/components/discover-scuba/DepthGuide";
 import DiscoverScubaReviewPhotos from "@/components/discover-scuba/DiscoverScubaReviewPhotos";
 import FishPreview from "@/components/discover-scuba/FishPreview";
 import Footer from "@/components/layout/Footer";
-import { PROGRAM_OPTIONS } from "@/lib/programs";
+import { standard, smallGroup } from "@/lib/programs";
+import { loadMetadata } from "@/lib/seoStore";
+
+export const revalidate = 3600;
+
+export function generateMetadata() {
+  return loadMetadata("/discover-scuba");
+}
 
 function getReservationHref(program: string) {
   return `/reservation?program=${encodeURIComponent(program)}`;
 }
 
-const experiencePrograms = PROGRAM_OPTIONS.filter((program) =>
-  program.value.startsWith("체험 다이빙"),
-);
+const experiencePrograms = [standard, smallGroup];
 
 export default function DiscoverScubaPage() {
-  const primaryProgram =
-    experiencePrograms.find((program) => program.value.includes("1:4")) ||
-    experiencePrograms[0];
-  const privateProgram =
-    experiencePrograms.find((program) => program.value.includes("1:2")) ||
-    experiencePrograms[1];
+  const [primaryProgram, privateProgram] = experiencePrograms;
 
   return (
     <main className="min-h-screen bg-slate-50 text-slate-950">
@@ -246,7 +246,7 @@ function HeroFact({
 function ProgramCard({
   program,
 }: {
-  program: (typeof PROGRAM_OPTIONS)[number];
+  program: (typeof experiencePrograms)[number];
 }) {
   return (
     <article className="flex h-full flex-col rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
