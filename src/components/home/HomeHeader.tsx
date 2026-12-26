@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Menu } from "lucide-react";
 
 const navItems = [
@@ -21,6 +21,18 @@ const mobileItems = [
 
 export default function HomeHeader() {
   const menuRef = useRef<HTMLDetailsElement>(null);
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    function handleScroll() {
+      setIsScrolled(window.scrollY > 24);
+    }
+
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   function closeMenu() {
     if (menuRef.current) {
@@ -52,7 +64,7 @@ export default function HomeHeader() {
   }, []);
 
   return (
-    <header className="top">
+    <header className={isScrolled ? "top on" : "top"}>
       <div className="wrap">
         <a href="#top" className="logo" translate="no">
           SEONG SAN SCUBA
@@ -67,10 +79,10 @@ export default function HomeHeader() {
         </nav>
 
         <div className="r">
-          <a href="#reservation" className="b2">
+          <a href="#reservation" className="c">
             Contact
           </a>
-          <Link href="/reservation" className="b1">
+          <Link href="/reservation" className="sq">
             Reserve
           </Link>
 

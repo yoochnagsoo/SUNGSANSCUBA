@@ -1,3 +1,5 @@
+import { Do_Hyeon, Gothic_A1 } from "next/font/google";
+
 import HomeHeader from "@/components/home/HomeHeader";
 import HomePrograms from "@/components/home/HomePrograms";
 import Hero from "@/components/home/Hero";
@@ -16,6 +18,18 @@ import { siteUrl } from "@/lib/site";
 import { loadMetadata } from "@/lib/seoStore";
 
 import "@/components/home/home.css";
+
+const doHyeon = Do_Hyeon({
+  variable: "--font-do-hyeon",
+  weight: "400",
+  subsets: ["latin"],
+});
+
+const gothic = Gothic_A1({
+  variable: "--font-gothic",
+  weight: ["400", "700"],
+  subsets: ["latin"],
+});
 
 export const revalidate = 3600;
 
@@ -43,7 +57,7 @@ const business = {
 
 export default function Home() {
   return (
-    <div className="hm">
+    <div className={`hm ${doHyeon.variable} ${gothic.variable}`}>
       <link
         rel="stylesheet"
         href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"

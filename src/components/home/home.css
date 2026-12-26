@@ -81,32 +81,42 @@ html:has(.hm) {
   .b2:hover{background:#fff;color:var(--navy)}
   .b3{background:var(--navy);color:#fff}
   .b3:hover{background:var(--blue)}
-  header.top{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff}
-  header .wrap{display:flex;align-items:center;justify-content:space-between;height:72px;gap:16px}
-  .logo{text-decoration:none;font-weight:900;font-size:21px;letter-spacing:.02em;white-space:nowrap}
-  header nav.d{display:flex;gap:6px}
-  header nav.d a{padding:11px 13px;text-decoration:none;border-radius:8px;font-weight:600;font-size:16px}
-  header nav.d a:hover{background:#16325a}
-  header .r{display:flex;gap:10px;align-items:center}
-  header .b1,header .b2{min-height:44px;padding:0 20px;font-size:16px}
+  header.top{position:sticky;top:0;z-index:20;margin-bottom:-76px;color:#fff;font-family:var(--font-gothic),sans-serif;transition:background-color .2s}
+  header.top.on,header.top:has(.menu[open]){background:var(--navy)}
+  header .wrap{display:flex;align-items:center;justify-content:space-between;height:76px;gap:16px}
+  .logo{font:400 25px/1.15 var(--font-do-hyeon),sans-serif;white-space:nowrap}
+  header nav.d{display:flex;gap:12px}
+  header nav.d a{padding:11px 7px;font-size:17px}
+  header nav.d a:hover,header .c:hover{text-decoration:underline;text-underline-offset:6px}
+  header .r{display:flex;gap:18px;align-items:center}
+  header .c{padding:10px 0}
+  .sq,.ol{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;font-weight:700;transition:background-color .2s,color .2s}
+  .sq{background:var(--cy);color:var(--navy)}
+  .sq:hover{background:#8beefc}
+  .ol{border:2px solid currentColor}
+  .ol:hover{background:#fff;color:var(--navy)}
+  header .sq{min-height:46px;padding:0 20px}
   .menu{display:none}
   .menu nav{background:#fff;color:var(--ink);border-radius:14px}
   .menu nav a:hover{background:var(--soft)}
-  .hero{position:relative;color:#fff;background:var(--navy);display:grid;overflow:hidden}
-  .hero>img{object-fit:cover;object-position:60% 40%}
-  .hero:before{content:'';grid-area:1/1;z-index:1;background:linear-gradient(90deg,rgb(4 20 43/.86),rgb(4 20 43/.55) 45%,transparent 75%),linear-gradient(transparent 60%,rgb(4 20 43/.8))}
-  .hero .wrap{grid-area:1/1;z-index:2;padding-block:clamp(64px,8vw,110px) 44px;align-self:end}
-  .hero h1{font-size:clamp(52px,8.4vw,118px);line-height:.95;font-weight:900}
-  .hero .loc{font-weight:600}
-  .hero .tag{font-size:clamp(24px,2.8vw,36px);color:#9ff0fc;margin:18px 0 14px;font-weight:500}
-  .hero .ld{max-width:36em;margin-bottom:28px;font-size:18px}
-  .q{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:56px}
-  .q a{display:flex;gap:14px;align-items:center;padding:18px 20px;border-radius:14px;background:rgb(4 24 50/.8);text-decoration:none;border:1px solid rgb(255 255 255/.22);transition:background-color .2s}
+  /* 첫 화면. 제목은 하늘에, 설명은 물속에 놓이도록 사진 높이(--h)에 맞춰 배치합니다. */
+  .hero{--h:max(56.25vw,760px);position:relative;min-height:var(--h);display:flex;flex-direction:column;color:#fff;background:var(--navy);overflow:hidden;font-family:var(--font-gothic),sans-serif}
+  .hero>img{object-fit:cover;object-position:72% 0}
+  .hero:after{content:'';position:absolute;inset:55% 0 0;background:linear-gradient(transparent,rgb(4 20 43/.85))}
+  .hero .above{position:relative;z-index:1;flex:none;height:calc(var(--h)*.315);display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(rgb(14 62 104/.62),transparent 60%)}
+  .hero h1,.hero .tag,.q b{font-family:var(--font-do-hyeon),sans-serif;font-weight:400}
+  .hero h1{font-size:clamp(50px,9.9vw,168px);line-height:.8;letter-spacing:-.01em;text-shadow:0 2px 24px rgb(20 70 110/.35)}
+  .hero .below{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:36px;padding:calc(var(--h)*.08) 0 26px}
+  .hero .tag{font-size:clamp(26px,3vw,42px);line-height:1.1}
+  .hero .ld{max-width:33em;margin:16px 0 26px;font-size:18px}
+  .hero :focus-visible{outline-color:#fff}
+  .q{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .q a{display:flex;gap:14px;align-items:center;padding:16px 20px;border-radius:14px;background:rgb(4 24 50/.8);border:1px solid rgb(255 255 255/.22);transition:background-color .2s}
   .q a:hover{background:#0c3563}
   .q .ic{color:var(--cy)}
-  .q b{display:block;font-size:18px}
+  .q b{display:block;font-size:21px}
   .q span{line-height:1.45}
-  .j{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:22px}
+  .j{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 24px;margin-top:12px}
   .j a{display:inline-block;padding:10px 14px 10px 0}
   section{padding-block:clamp(68px,8vw,116px)}
   .dk{background:var(--navy);color:#fff}
@@ -204,17 +214,20 @@ html:has(.hm) {
   .maps a{border-radius:99px;font-weight:700}
   .legal{grid-column:1/-1;border-top:1px solid #21406a;padding-top:22px}
   address .ic{color:var(--cy)}
-  @media(max-width:1080px){header nav.d,header .b2{display:none}
+  @media(max-width:1080px){header nav.d,header .c{display:none}
+  .hero{--h:900px}
+  .hero h1{font-size:clamp(50px,9.9vw,100px)}
   .menu{display:block}
   .cs,.why ul{grid-template-columns:1fr 1fr}
   .rl,.g3{grid-template-columns:1fr}
   .panel,.ab{grid-template-columns:1fr}
   footer .wrap{grid-template-columns:1fr}
   .shot .big{height:460px}}
-  @media(max-width:640px){.logo{font-size:17px}
-  header .b1{padding:0 16px}
+  @media(max-width:640px){.logo{font-size:22px}
+  header .sq{padding:0 16px}
   &{font-size:16px}
-  .q{grid-template-columns:1fr;margin-top:34px}
+  .q{grid-template-columns:1fr;gap:10px}
+  .q a{padding:12px 18px}
   .cs{grid-template-columns:1fr}
   .gg{grid-template-columns:1fr 1fr;grid-auto-rows:150px}
   .gg a:nth-child(1){grid-area:span 1/span 2}
@@ -224,7 +237,15 @@ html:has(.hm) {
   .tabs button{padding:0 15px}
   .shot .big{height:380px}
   .why ul{gap:24px 18px}
-  .hero:before{background:linear-gradient(rgb(4 20 43/.45),rgb(4 20 43/.72))}}
+  .hero{--h:1040px}
+  .hero>img{object-position:76% 0}
+  .hero h1{font-size:19vw;line-height:.86}
+  .hero .below{padding-top:calc(var(--h)*.055)}
+  .hero .below:before{content:'';position:absolute;inset:0;background:rgb(3 34 56/.45)}
+  .hero .below>*{position:relative}
+  .hero .ld{font-size:16px}}
+  @media(max-width:380px){.logo{font-size:18px}
+  header .r{gap:10px}}
   @media (prefers-reduced-motion: reduce) {
     *, *:before, *:after { animation: none !important; transition: none !important; }
   }
