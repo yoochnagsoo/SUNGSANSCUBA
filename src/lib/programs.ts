@@ -12,6 +12,7 @@ const programs = {
     price: "69,000원",
     priceDescription: "1인 기준",
     maxGuestsPerInstructor: 4,
+    perPerson: true,
   },
   smallGroup: {
     label: "체험 다이빙 1:2",
@@ -24,6 +25,7 @@ const programs = {
     price: "99,000원",
     priceDescription: "1인 기준",
     maxGuestsPerInstructor: 2,
+    perPerson: true,
   },
   boat: {
     label: "펀 다이빙",
@@ -35,6 +37,7 @@ const programs = {
     price: "160,000원",
     priceDescription: "가이드와 보트 다이빙 2회, 장비 대여",
     maxGuestsPerInstructor: undefined,
+    perPerson: true,
   },
   openWater: {
     label: "오픈워터 코스",
@@ -46,6 +49,7 @@ const programs = {
     price: "790,000원",
     priceDescription: "시작일 협의",
     maxGuestsPerInstructor: undefined,
+    perPerson: false,
   },
   advanced: {
     label: "어드밴스드 코스",
@@ -57,11 +61,12 @@ const programs = {
     price: "문의",
     priceDescription: "교육 일정에 따라 협의",
     maxGuestsPerInstructor: undefined,
+    perPerson: false,
   },
 };
 
 export const PROGRAM_OPTIONS = Object.values(programs);
-export const { standard, smallGroup, boat, openWater } = programs;
+export const { standard, smallGroup, boat, openWater, advanced } = programs;
 
 export function normalizeProgramValue(value?: string) {
   const program = String(value || "").trim();

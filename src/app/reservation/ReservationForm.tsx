@@ -6,56 +6,178 @@ import {
   KeyboardEvent,
   Suspense,
   useEffect,
-  useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { useSearchParams } from "next/navigation";
+import { Minus, Plus } from "lucide-react";
 
 import {
   PROGRAM_OPTIONS,
+  advanced,
+  boat,
   getProgramOption,
-  normalizeProgramValue,
+  openWater,
+  smallGroup,
+  standard,
 } from "@/lib/programs";
-import Footer from "@/components/layout/Footer";
+
+import ReservationCalendar, {
+  formatReservationDate,
+} from "./ReservationCalendar";
+
+type Program = (typeof PROGRAM_OPTIONS)[number];
+type FieldName = "date" | "name" | "phone" | "email";
+type Receipt = {
+  title: string;
+  message: string;
+  rows: [label: string, value: string][];
+};
+
+const PROGRAM_GROUPS = [
+  {
+    title: "처음이라면 체험 다이빙",
+    link: { href: "/discover-scuba", label: "체험다이빙 안내" },
+    items: [
+      {
+        program: standard,
+        note: `강사 1명에 체험객 최대 ${standard.maxGuestsPerInstructor}명, ${standard.duration.replace(" ", "\u00a0")}`,
+      },
+      {
+        program: smallGroup,
+        note: `아이 동반, 커플에게 추천. 강사 1명에 최대 ${smallGroup.maxGuestsPerInstructor}명, ${smallGroup.duration.replace(" ", "\u00a0")}`,
+      },
+    ],
+  },
+  {
+    title: "자격증이 있다면 보트 펀다이빙",
+    items: [
+      {
+        program: boat,
+        note: `${boat.priceDescription} 포함. ${boat.duration}`,
+      },
+    ],
+  },
+  {
+    title: "자격증을 따고 싶다면 PADI 교육",
+    link: { href: "/padi", label: "PADI 교육 안내" },
+    items: [
+      {
+        program: openWater,
+        note: `스쿠버다이빙 입문 자격증 과정, ${openWater.priceDescription}`,
+      },
+      {
+        program: advanced,
+        note: "오픈워터 이상 보유자를 위한 심화 과정",
+      },
+    ],
+  },
+];
+
+const STEPS = [
+  "예약 신청",
+  "일정과 해상 상황 확인",
+  "체험시간 확정 안내",
+  "방문 및 안전 브리핑",
+];
+
+const subscribeNothing = () => () => {};
+
+function getKoreanToday() {
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(
+    new Date(),
+  );
+}
+
+function getAmount(program: Program, people: number) {
+  if (!program.perPerson) {
+    return {
+      total: program.price,
+      detail:
+        program.price === "문의" ? program.priceDescription : program.duration,
+    };
+  }
+
+  const unitPrice = Number(program.price.replace(/\D/g, ""));
+
+  return {
+    total: `${(unitPrice * people).toLocaleString("ko-KR")}원`,
+    detail: `${program.price} × ${people}명`,
+  };
+}
+
+function getPhoneDigits(value: string) {
+  return value.replace(/\D/g, "");
+}
+
+function formatKoreanMobilePhone(value: string) {
+  const digits = getPhoneDigits(value).slice(0, 11);
+
+  if (digits.length <= 3) {
+    return digits;
+  }
+
+  if (digits.length <= 7) {
+    return `${digits.slice(0, 3)}-${digits.slice(3)}`;
+  }
+
+  return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`;
+}
+
+function isValidKoreanMobilePhone(value: string) {
+  return /^01[016789]\d{7,8}$/.test(getPhoneDigits(value));
+}
 
 function ReservationParams({
-  setProgram, setReservationDate, setPeople,
+  setProgram,
+  setReservationDate,
+  setPeople,
 }: {
   setProgram: (value: string) => void;
   setReservationDate: (value: string) => void;
   setPeople: (value: number) => void;
 }) {
   const searchParams = useSearchParams();
+
   useEffect(() => {
     const programParam = searchParams.get("program");
     const dateParam = searchParams.get("reservationDate");
-    const peopleParam = searchParams.get("people");
+    const people = Number(searchParams.get("people"));
 
     if (programParam) {
-      setProgram(normalizeProgramValue(programParam));
+      setProgram(getProgramOption(programParam).value);
     }
 
-    if (dateParam) {
+    if (
+      dateParam &&
+      /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(dateParam) &&
+      dateParam >= getKoreanToday()
+    ) {
       setReservationDate(dateParam);
     }
 
-    if (peopleParam) {
-      const parsedPeople = Number(peopleParam);
-
-      if (!Number.isNaN(parsedPeople) && parsedPeople >= 1) {
-        setPeople(parsedPeople);
-      }
+    if (Number.isInteger(people) && people >= 1) {
+      setPeople(people);
     }
   }, [searchParams, setProgram, setReservationDate, setPeople]);
 
   return null;
 }
 
-export default function ReservationForm({ children }: { children: React.ReactNode }) {
-  const nameInputRef = useRef<HTMLInputElement | null>(null);
-  const phoneInputRef = useRef<HTMLInputElement | null>(null);
-  const reservationDateInputRef = useRef<HTMLInputElement | null>(null);
+export default function ReservationForm() {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const doneRef = useRef<HTMLHeadingElement>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const phoneInputRef = useRef<HTMLInputElement>(null);
+  const emailInputRef = useRef<HTMLInputElement>(null);
+
+  // 날짜는 한국 시간 기준이며, 서버가 만들어 둔 화면에는 넣지 않습니다.
+  const today = useSyncExternalStore(
+    subscribeNothing,
+    getKoreanToday,
+    () => "",
+  );
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -67,62 +189,22 @@ export default function ReservationForm({ children }: { children: React.ReactNod
   const [company, setCompany] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
-  const [successMessage, setSuccessMessage] = useState("");
-  const [errorMessage, setErrorMessage] = useState("");
+  const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
+  const [submitError, setSubmitError] = useState("");
+  const [receipt, setReceipt] = useState<Receipt | null>(null);
 
-  const selectedProgram = useMemo(() => getProgramOption(program), [program]);
+  const selectedProgram = getProgramOption(program);
+  const amount = getAmount(selectedProgram, people);
 
-  function getPhoneDigits(value: string) {
-    return value.replace(/\D/g, "");
-  }
-
-  function formatKoreanMobilePhone(value: string) {
-    const digits = getPhoneDigits(value).slice(0, 11);
-
-    if (digits.length <= 3) {
-      return digits;
+  useEffect(() => {
+    if (receipt) {
+      window.scrollTo({ top: 0 });
+      doneRef.current?.focus({ preventScroll: true });
     }
+  }, [receipt]);
 
-    if (digits.length <= 7) {
-      return `${digits.slice(0, 3)}-${digits.slice(3)}`;
-    }
-
-    return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`;
-  }
-
-  function isValidKoreanMobilePhone(value: string) {
-    const digits = getPhoneDigits(value);
-
-    return /^01[016789]\d{7,8}$/.test(digits);
-  }
-
-  function handleFocusReservationName() {
-    setTimeout(() => {
-      nameInputRef.current?.focus();
-    }, 300);
-  }
-
-  function handleOpenReservationDatePicker() {
-    const input = reservationDateInputRef.current;
-
-    input?.focus();
-
-    if (typeof input?.showPicker === "function") {
-      try {
-        input.showPicker();
-      } catch {
-        // Some browsers only allow the picker during a direct user action.
-      }
-    }
-  }
-
-  function handleReservationNameKeyDown(
-    event: KeyboardEvent<HTMLInputElement>,
-  ) {
-    if ((event.key === "Tab" && !event.shiftKey) || event.key === "Enter") {
-      event.preventDefault();
-      phoneInputRef.current?.focus();
-    }
+  function clearError(field: FieldName) {
+    setErrors((prev) => ({ ...prev, [field]: undefined }));
   }
 
   function clearForm() {
@@ -136,103 +218,163 @@ export default function ReservationForm({ children }: { children: React.ReactNod
     setCompany("");
   }
 
+  function handleNameKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      phoneInputRef.current?.focus();
+    }
+  }
+
+  function validate() {
+    const next: Partial<Record<FieldName, string>> = {};
+
+    if (!reservationDate || reservationDate < getKoreanToday()) {
+      next.date = "달력에서 희망일을 골라 주세요.";
+    }
+
+    if (!name.trim()) {
+      next.name = "이름을 입력해 주세요.";
+    }
+
+    if (!isValidKoreanMobilePhone(phone)) {
+      next.phone = "휴대폰 번호를 010-1234-5678 형식으로 입력해 주세요.";
+    }
+
+    if (emailInputRef.current?.validity.typeMismatch) {
+      next.email = "이메일 주소를 example@email.com 형식으로 입력해 주세요.";
+    }
+
+    setErrors(next);
+
+    const target = next.date
+      ? boxRef.current?.querySelector<HTMLElement>(".cg button:enabled")
+      : next.name
+        ? nameInputRef.current
+        : next.phone
+          ? phoneInputRef.current
+          : next.email
+            ? emailInputRef.current
+            : null;
+
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "center" });
+
+    return Object.keys(next).length === 0;
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    if (submitting) {
+      return;
+    }
+
+    setSubmitError("");
+
+    const isBot = Boolean(company.trim());
+
+    if (!isBot && !validate()) {
+      return;
+    }
+
+    const trimmedName = name.trim();
+    const formattedPhone = formatKoreanMobilePhone(phone);
+
     try {
       setSubmitting(true);
-      setSuccessMessage("");
-      setErrorMessage("");
 
-      if (company.trim()) {
-        setSuccessMessage(
-          "예약이 접수되었습니다. 확인 후 예약 확정 안내를 보내드리겠습니다.",
-        );
+      let duplicated = false;
 
-        clearForm();
+      if (!isBot) {
+        const res = await fetch("/api/reservations", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            name: trimmedName,
+            phone: formattedPhone,
+            email: email.trim(),
+            program,
+            reservationDate,
+            people,
+            message: message.trim(),
+            company,
+          }),
+        });
 
-        return;
+        const data = await res.json();
+
+        if (!res.ok || !data.ok) {
+          throw new Error(data.message || "예약 접수 중 오류가 발생했습니다.");
+        }
+
+        duplicated = Boolean(data.duplicated);
       }
 
-      const trimmedName = name.trim();
-      const formattedPhone = formatKoreanMobilePhone(phone);
-      const trimmedEmail = email.trim();
-      const trimmedReservationDate = reservationDate.trim();
-      const trimmedMessage = message.trim();
-
-      if (!trimmedName) {
-        nameInputRef.current?.focus();
-        throw new Error("이름을 입력해주세요.");
-      }
-
-      if (!formattedPhone) {
-        phoneInputRef.current?.focus();
-        throw new Error("연락처를 입력해주세요.");
-      }
-
-      if (!isValidKoreanMobilePhone(formattedPhone)) {
-        setPhone(formattedPhone);
-        phoneInputRef.current?.focus();
-        throw new Error("연락처는 010-1234-5678 형식으로 입력해주세요.");
-      }
-
-      if (!trimmedReservationDate) {
-        throw new Error("예약 희망일을 선택해주세요.");
-      }
-
-      if (!people || people < 1) {
-        throw new Error("인원은 1명 이상이어야 합니다.");
-      }
-
-      const res = await fetch("/api/reservations", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          name: trimmedName,
-          phone: formattedPhone,
-          email: trimmedEmail,
-          program,
-          reservationDate: trimmedReservationDate,
-          people,
-          message: trimmedMessage,
-          company,
-        }),
+      setReceipt({
+        title: duplicated
+          ? "이미 접수된 예약입니다"
+          : "예약 신청이 접수되었습니다",
+        message: duplicated
+          ? "같은 내용의 예약이 이미 접수되어 있습니다. 기존 접수 내역을 확인한 뒤 안내드리겠습니다."
+          : "해상 상황과 일정을 확인한 뒤 예약 확정 여부를 안내드립니다.",
+        rows: [
+          ["프로그램", selectedProgram.label],
+          [
+            "희망일",
+            reservationDate ? formatReservationDate(reservationDate) : "",
+          ],
+          ["인원", `${people}명`],
+          ["이름", trimmedName],
+          ["연락처", formattedPhone],
+        ],
       });
-
-      const data = await res.json();
-
-      if (!res.ok || !data.ok) {
-        throw new Error(data.message || "예약 접수 중 오류가 발생했습니다.");
-      }
-
-      if (data.duplicated) {
-        setSuccessMessage(
-          data.message ||
-            "이미 같은 예약이 접수되어 있습니다. 기존 접수 내역을 확인 후 안내드리겠습니다.",
-        );
-      } else {
-        setSuccessMessage(
-          "예약이 접수되었습니다. 확인 후 예약 확정 안내를 보내드리겠습니다.",
-        );
-      }
-
       clearForm();
     } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : "예약 접수 중 오류가 발생했습니다.";
-
-      setErrorMessage(message);
+      setSubmitError(
+        error instanceof SyntaxError || error instanceof TypeError
+          ? "접수하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 신청하시거나 064-782-6117로 전화해 주세요."
+          : error instanceof Error
+            ? error.message
+            : "예약 접수 중 오류가 발생했습니다.",
+      );
     } finally {
       setSubmitting(false);
     }
   }
 
+  if (receipt) {
+    return (
+      <div className="wrap done">
+        <h2 ref={doneRef} tabIndex={-1}>
+          {receipt.title}
+        </h2>
+        <p>{receipt.message}</p>
+        <dl>
+          {receipt.rows.map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <button type="button" className="again" onClick={() => setReceipt(null)}>
+          다른 예약 신청하기
+        </button>
+      </div>
+    );
+  }
+
+  const submitLabel = submitting ? "접수하는 중..." : "예약 신청하기";
+  const submitErrorBox = submitError ? (
+    <p className="fail" role="alert">
+      {submitError}
+    </p>
+  ) : null;
+
   return (
-    <main className="min-h-screen bg-[#f5f8fb] text-slate-950">
+    <div ref={boxRef}>
       <Suspense fallback={null}>
         <ReservationParams
           setProgram={setProgram}
@@ -240,483 +382,286 @@ export default function ReservationForm({ children }: { children: React.ReactNod
           setPeople={setPeople}
         />
       </Suspense>
-      <section className="relative overflow-hidden bg-[#061827]">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_10%,rgba(14,165,233,0.32),transparent_34%),radial-gradient(circle_at_80%_0%,rgba(59,130,246,0.24),transparent_30%),linear-gradient(135deg,rgba(2,6,23,0.4),rgba(2,6,23,0.95))]" />
-        <div className="absolute left-1/2 top-24 h-72 w-72 -translate-x-1/2 rounded-full bg-cyan-400/10 blur-3xl" />
-        <div className="absolute -bottom-24 right-10 h-80 w-80 rounded-full bg-blue-500/10 blur-3xl" />
 
-        <div className="relative mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between gap-4">
-            <Link
-              href="/"
-              className="group inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm font-bold text-white shadow-lg shadow-black/10 backdrop-blur-md transition hover:bg-white/20"
-            >
-              <span className="transition group-hover:-translate-x-0.5">←</span>
-              메인으로
-            </Link>
-
-            <div className="hidden items-center gap-3 sm:flex">
-              <span className="rounded-full border border-cyan-300/20 bg-cyan-300/10 px-4 py-2 text-sm font-semibold text-cyan-100">
-                Jeju Seongsan Dive
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div className="relative mx-auto max-w-7xl px-4 pb-16 pt-10 sm:px-6 lg:grid lg:grid-cols-[1fr_420px] lg:gap-12 lg:px-8 lg:pb-24 lg:pt-16">
-          <div>
-            <div className="inline-flex rounded-full border border-cyan-300/20 bg-cyan-300/10 px-4 py-2 text-xs font-black uppercase tracking-[0.35em] text-cyan-100 shadow-lg shadow-black/10 backdrop-blur-md">
-              SEONG SAN SCUBA
-            </div>
-
-            <h1 className="mt-7 max-w-4xl text-4xl font-black tracking-tight text-white sm:text-6xl lg:text-7xl">
-              성산 바다를 가장 가까이 만나는
-              <span className="block bg-gradient-to-r from-cyan-200 via-sky-300 to-blue-300 bg-clip-text text-transparent">
-                프리미엄 다이빙 예약
-              </span>
-            </h1>
-
-            <p className="mt-7 max-w-2xl text-base leading-8 text-slate-300 sm:text-lg">
-              체험 다이빙부터 자격증 과정까지, 예약 신청 후 관리자가 해상
-              상황과 일정을 확인해 가장 안전한 시간으로 확정해드립니다.
-            </p>
-
-            <div className="mt-9 grid gap-3 sm:grid-cols-3">
-              <HeroBadge title="소규모 케어" description="강사 배정 기준 운영" />
-              <HeroBadge
-                title="성산 바다"
-                description="제주 동쪽 다이빙 포인트"
-              />
-              <HeroBadge title="확정 안내" description="이메일로 일정 발송" />
-            </div>
+      <div className="wrap cols">
+        <form id="reservation-form" onSubmit={handleSubmit} noValidate>
+          <div className="trap" aria-hidden="true">
+            <label htmlFor="company">회사명</label>
+            <input
+              id="company"
+              name="company"
+              type="text"
+              tabIndex={-1}
+              autoComplete="organization"
+              value={company}
+              onChange={(event) => setCompany(event.target.value)}
+            />
           </div>
 
-          <div className="mt-10 lg:mt-0">
-            <div className="rounded-[2rem] border border-white/15 bg-white/10 p-5 shadow-2xl shadow-black/30 backdrop-blur-xl">
-              <div className="rounded-[1.5rem] bg-white p-6">
-                <p className="text-sm font-bold text-slate-500">
-                  현재 선택한 프로그램
-                </p>
-
-                <h2 className="mt-2 text-3xl font-black text-slate-950">
-                  {selectedProgram.label}
-                </h2>
-
-                <p className="mt-3 text-sm leading-6 text-slate-600">
-                  {selectedProgram.shortDescription}
-                </p>
-
-                <div className="mt-6 rounded-3xl bg-gradient-to-br from-blue-600 to-cyan-500 p-5 text-white shadow-lg shadow-blue-500/20">
-                  <p className="text-xs font-bold text-blue-100">PRICE</p>
-                  <p className="mt-1 text-4xl font-black">
-                    {selectedProgram.price}
-                  </p>
-                  <p className="mt-1 text-sm font-semibold text-blue-50">
-                    {selectedProgram.priceDescription}
-                  </p>
-                </div>
-
-                <div className="mt-5 grid gap-3">
-                  <MiniInfo label="소요시간" value={selectedProgram.duration} />
-                  <MiniInfo
-                    label="추천대상"
-                    value={selectedProgram.recommendedFor}
-                  />
-                  {selectedProgram.maxGuestsPerInstructor ? (
-                    <MiniInfo
-                      label="진행기준"
-                      value={`강사 1명당 최대 ${selectedProgram.maxGuestsPerInstructor}명`}
-                    />
+          <div className="part">
+            <h2>어떤 다이빙을 할까요?</h2>
+            {PROGRAM_GROUPS.map((group) => (
+              <div key={group.title} className="grp">
+                <div className="gh">
+                  <h3>{group.title}</h3>
+                  {group.link ? (
+                    <Link href={group.link.href}>{group.link.label}</Link>
                   ) : null}
                 </div>
+                <div className="opts">
+                  {group.items.map(({ program: item, note }) => (
+                    <label key={item.value} className="opt">
+                      <input
+                        type="radio"
+                        name="program"
+                        value={item.value}
+                        checked={program === item.value}
+                        onChange={() => setProgram(item.value)}
+                      />
+                      <span>
+                        <b>{item.label}</b>
+                        <span className="d">{note}</span>
+                      </span>
+                      <span className="p">
+                        {item.price}
+                        <small>
+                          {item.perPerson ? "1인 기준" : item.duration}
+                        </small>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
 
-                <a
-                  href="#reservation-form"
-                  onClick={handleFocusReservationName}
-                  className="mt-6 block rounded-2xl bg-slate-950 px-5 py-4 text-center text-sm font-black text-white transition hover:bg-blue-700"
-                >
-                  예약 정보 입력하기
-                </a>
+          <div className="part">
+            <h2>언제, 몇 명이 오시나요?</h2>
+            <div className="when">
+              <div role="group" aria-labelledby="date-label">
+                <h3 id="date-label" className="lab">
+                  희망일
+                </h3>
+                {today ? (
+                  <ReservationCalendar
+                    today={today}
+                    value={reservationDate}
+                    onChange={(value) => {
+                      setReservationDate(value);
+                      clearError("date");
+                    }}
+                  />
+                ) : (
+                  <div className="cal wait" />
+                )}
+                <FieldError id="date-error" text={errors.date} />
+              </div>
+
+              <div role="group" aria-labelledby="people-label">
+                <h3 id="people-label" className="lab">
+                  인원
+                </h3>
+                <div className="ppl">
+                  <button
+                    type="button"
+                    aria-label="인원 줄이기"
+                    disabled={people <= 1}
+                    onClick={() => setPeople((prev) => Math.max(1, prev - 1))}
+                  >
+                    <Minus size={22} aria-hidden="true" />
+                  </button>
+                  <output aria-live="polite">{people}명</output>
+                  <button
+                    type="button"
+                    aria-label="인원 늘리기"
+                    onClick={() => setPeople((prev) => prev + 1)}
+                  >
+                    <Plus size={22} aria-hidden="true" />
+                  </button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      </section>
 
-      {children}
-      <section
-        id="reservation-form"
-        className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16"
-      >
-        <div className="grid gap-8 lg:grid-cols-[1fr_390px]">
-          <form
-            onSubmit={handleSubmit}
-            className="overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-xl shadow-slate-200/70"
-          >
-            <div className="border-b border-slate-100 bg-gradient-to-r from-slate-950 to-slate-800 p-6 text-white sm:p-8">
-              <p className="text-sm font-bold uppercase tracking-[0.25em] text-cyan-200">
-                Reservation Form
-              </p>
-              <h2 className="mt-3 text-3xl font-black">예약 신청서</h2>
-              <p className="mt-3 text-sm leading-6 text-slate-300">
-                예약 신청은 접수 단계입니다. 관리자가 확인 후 체험시간과
-                준비사항을 안내드립니다.
-              </p>
-            </div>
-
-            <div className="p-5 sm:p-8">
-              <div
-                className="absolute left-[-9999px] top-auto h-px w-px overflow-hidden"
-                aria-hidden="true"
-              >
-                <label htmlFor="company">회사명</label>
+          <div className="part">
+            <h2>연락받으실 분</h2>
+            <div className="fields">
+              <div>
+                <label className="lab" htmlFor="reservation-name">
+                  이름
+                </label>
                 <input
-                  id="company"
-                  name="company"
-                  type="text"
-                  tabIndex={-1}
-                  autoComplete="organization"
-                  value={company}
-                  onChange={(event) => setCompany(event.target.value)}
+                  ref={nameInputRef}
+                  id="reservation-name"
+                  name="name"
+                  className="in"
+                  autoComplete="name"
+                  enterKeyHint="next"
+                  required
+                  value={name}
+                  onKeyDown={handleNameKeyDown}
+                  onChange={(event) => {
+                    setName(event.target.value);
+                    clearError("name");
+                  }}
+                  placeholder="홍길동"
+                  aria-invalid={Boolean(errors.name)}
+                  aria-describedby="name-error"
                 />
+                <FieldError id="name-error" text={errors.name} />
               </div>
 
               <div>
-                <label className="text-sm font-black text-slate-800">
-                  프로그램 선택 <span className="text-red-500">*</span>
+                <label className="lab" htmlFor="reservation-phone">
+                  휴대폰 번호
                 </label>
-
-                <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  {PROGRAM_OPTIONS.map((item) => {
-                    const selected = program === item.value;
-
-                    return (
-                      <button
-                        key={item.value}
-                        type="button"
-                        onClick={() => setProgram(item.value)}
-                        className={`group relative overflow-hidden rounded-3xl border p-5 text-left transition ${
-                          selected
-                            ? "border-blue-500 bg-blue-50 shadow-lg shadow-blue-100 ring-4 ring-blue-100"
-                            : "border-slate-200 bg-white hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-lg hover:shadow-slate-200"
-                        }`}
-                      >
-                        <div className="absolute right-0 top-0 h-20 w-20 translate-x-8 -translate-y-8 rounded-full bg-blue-500/10 transition group-hover:bg-blue-500/20" />
-
-                        <div className="relative">
-                          <div className="flex items-start justify-between gap-3">
-                            <div>
-                              <p className="text-lg font-black text-slate-950">
-                                {item.label}
-                              </p>
-                              <p className="mt-2 text-sm leading-6 text-slate-500">
-                                {item.shortDescription}
-                              </p>
-                            </div>
-
-                            {selected ? (
-                              <span className="shrink-0 rounded-full bg-blue-600 px-3 py-1 text-xs font-black text-white">
-                                선택됨
-                              </span>
-                            ) : null}
-                          </div>
-
-                          <div className="mt-5 rounded-2xl bg-slate-50 p-4">
-                            <p className="text-xs font-bold text-slate-500">
-                              가격
-                            </p>
-                            <p className="mt-1 text-2xl font-black text-slate-950">
-                              {item.price}
-                              {item.price !== "문의" ? (
-                                <span className="ml-1 text-sm font-bold text-slate-500">
-                                  / {item.priceDescription}
-                                </span>
-                              ) : null}
-                            </p>
-                            {item.price === "문의" ? (
-                              <p className="mt-1 text-xs font-semibold text-slate-500">
-                                {item.priceDescription}
-                              </p>
-                            ) : null}
-                          </div>
-
-                          <div className="mt-4 space-y-1.5 text-xs leading-5 text-slate-500">
-                            <p>
-                              <span className="font-black text-slate-700">
-                                소요시간
-                              </span>{" "}
-                              {item.duration}
-                            </p>
-                            <p>
-                              <span className="font-black text-slate-700">
-                                추천대상
-                              </span>{" "}
-                              {item.recommendedFor}
-                            </p>
-                            {item.maxGuestsPerInstructor ? (
-                              <p>
-                                <span className="font-black text-slate-700">
-                                  진행기준
-                                </span>{" "}
-                                강사 1명당 최대 {item.maxGuestsPerInstructor}명
-                              </p>
-                            ) : null}
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+                <input
+                  ref={phoneInputRef}
+                  id="reservation-phone"
+                  name="phone"
+                  type="tel"
+                  className="in"
+                  inputMode="numeric"
+                  autoComplete="tel"
+                  required
+                  value={phone}
+                  onChange={(event) => {
+                    setPhone(formatKoreanMobilePhone(event.target.value));
+                    clearError("phone");
+                  }}
+                  placeholder="010-1234-5678"
+                  aria-invalid={Boolean(errors.phone)}
+                  aria-describedby="phone-error"
+                />
+                <FieldError id="phone-error" text={errors.phone} />
               </div>
 
-              <div className="mt-9 grid gap-5 sm:grid-cols-2">
-                <FormField label="이름" required>
-                  <input
-                    ref={nameInputRef}
-                    id="reservation-name"
-                    name="name"
-                    autoComplete="name"
-                    enterKeyHint="next"
-                    value={name}
-                    onKeyDown={handleReservationNameKeyDown}
-                    onChange={(event) => setName(event.target.value)}
-                    placeholder="홍길동"
-                    className="mt-2 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-base text-slate-950 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100"
-                  />
-                </FormField>
-
-                <FormField label="연락처" required>
-                  <input
-                    ref={phoneInputRef}
-                    id="reservation-phone"
-                    name="phone"
-                    type="tel"
-                    inputMode="numeric"
-                    autoComplete="tel"
-                    enterKeyHint="next"
-                    value={phone}
-                    onChange={(event) => {
-                      setPhone(formatKoreanMobilePhone(event.target.value));
-
-                      if (errorMessage.includes("연락처")) {
-                        setErrorMessage("");
-                      }
-                    }}
-                    onBlur={() =>
-                      setPhone((prev) => formatKoreanMobilePhone(prev))
-                    }
-                    placeholder="010-0000-0000"
-                    maxLength={13}
-                    className="mt-2 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-base text-slate-950 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100"
-                  />
-                  <p className="mt-2 text-xs leading-5 text-slate-500">
-                    예: 010-1234-5678
-                  </p>
-                </FormField>
-
-                <div className="sm:col-span-2">
-                  <FormField label="이메일">
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(event) => setEmail(event.target.value)}
-                      placeholder="example@email.com"
-                      className="mt-2 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-base text-slate-950 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100"
-                    />
-                  </FormField>
-
-                  <p className="mt-2 text-xs leading-5 text-slate-500">
-                    이메일을 입력하면 예약 확정 및 취소 안내를 받을 수 있습니다.
-                  </p>
-                </div>
-
-                <FormField label="예약 희망일" required>
-                  <input
-                    ref={reservationDateInputRef}
-                    type="date"
-                    value={reservationDate}
-                    onClick={handleOpenReservationDatePicker}
-                    onFocus={handleOpenReservationDatePicker}
-                    onChange={(event) => setReservationDate(event.target.value)}
-                    className="mt-2 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-base text-slate-950 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100"
-                  />
-                </FormField>
-
-                <FormField label="인원" required>
-                  <input
-                    type="number"
-                    min={1}
-                    value={people}
-                    onChange={(event) => setPeople(Number(event.target.value))}
-                    className="mt-2 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-base text-slate-950 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100"
-                  />
-                </FormField>
-
-                <div className="sm:col-span-2">
-                  <FormField label="요청사항">
-                    <textarea
-                      value={message}
-                      onChange={(event) => setMessage(event.target.value)}
-                      rows={6}
-                      placeholder="희망 시간, 다이빙 경험 여부, 아이 동반 여부, 문의사항 등을 적어주세요."
-                      className="mt-2 w-full resize-none rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-base text-slate-950 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100"
-                    />
-                  </FormField>
-                </div>
+              <div className="w">
+                <label className="lab" htmlFor="reservation-email">
+                  이메일<small>선택</small>
+                </label>
+                <input
+                  ref={emailInputRef}
+                  id="reservation-email"
+                  name="email"
+                  type="email"
+                  className="in"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(event) => {
+                    setEmail(event.target.value);
+                    clearError("email");
+                  }}
+                  placeholder="example@email.com"
+                  aria-invalid={Boolean(errors.email)}
+                  aria-describedby="email-error email-hint"
+                />
+                <FieldError id="email-error" text={errors.email} />
+                <p id="email-hint" className="hint">
+                  입력하시면 예약 확정과 취소 안내를 이메일로도 보내드립니다.
+                </p>
               </div>
 
-              {successMessage ? (
-                <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-bold text-emerald-700">
-                  {successMessage}
-                </div>
-              ) : null}
+              <div className="w">
+                <label className="lab" htmlFor="reservation-message">
+                  요청사항<small>선택</small>
+                </label>
+                <textarea
+                  id="reservation-message"
+                  name="message"
+                  className="in"
+                  rows={4}
+                  value={message}
+                  onChange={(event) => setMessage(event.target.value)}
+                  placeholder="희망 시간, 다이빙 경험, 아이 동반 여부 등을 적어주세요."
+                />
+              </div>
+            </div>
+          </div>
+        </form>
 
-              {errorMessage ? (
-                <div className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-bold text-red-700">
-                  {errorMessage}
-                </div>
-              ) : null}
-
+        <aside className="side">
+          <div className="sum">
+            <h2>신청 내용</h2>
+            <dl>
+              <div>
+                <dt>프로그램</dt>
+                <dd>{selectedProgram.label}</dd>
+              </div>
+              <div>
+                <dt>희망일</dt>
+                <dd>
+                  {reservationDate
+                    ? formatReservationDate(reservationDate)
+                    : "아직 고르지 않음"}
+                </dd>
+              </div>
+              <div>
+                <dt>인원</dt>
+                <dd>{people}명</dd>
+              </div>
+            </dl>
+            <div className="amt">
+              <span>{amount.detail}</span>
+              <b>{amount.total}</b>
+            </div>
+            <div className="send">
+              {submitErrorBox}
               <button
                 type="submit"
+                form="reservation-form"
+                className="go"
                 disabled={submitting}
-                className="mt-7 w-full rounded-2xl bg-gradient-to-r from-blue-600 to-cyan-500 px-5 py-4 text-base font-black text-white shadow-lg shadow-blue-500/25 transition hover:-translate-y-0.5 hover:shadow-xl hover:shadow-blue-500/30 disabled:cursor-not-allowed disabled:from-slate-400 disabled:to-slate-400"
               >
-                {submitting ? "예약 접수 중..." : "예약 신청하기"}
+                {submitLabel}
               </button>
             </div>
-          </form>
+            <p className="fine">신청만으로 예약이 확정되지는 않습니다.</p>
+          </div>
 
-          <aside className="space-y-5 lg:sticky lg:top-6 lg:self-start">
-            <div className="overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-xl shadow-slate-200/70">
-              <div className="bg-slate-950 p-6 text-white">
-                <p className="text-xs font-black uppercase tracking-[0.25em] text-cyan-200">
-                  Selected
-                </p>
-                <h3 className="mt-2 text-3xl font-black">
-                  {selectedProgram.label}
-                </h3>
-                <p className="mt-3 text-sm leading-6 text-slate-300">
-                  {selectedProgram.shortDescription}
-                </p>
-              </div>
+          <div className="info">
+            <h3>신청 후 진행 순서</h3>
+            <ol>
+              {STEPS.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+          </div>
 
-              <div className="p-6">
-                <div className="rounded-3xl bg-gradient-to-br from-blue-50 to-cyan-50 p-5 ring-1 ring-blue-100">
-                  <p className="text-xs font-black text-blue-700">가격</p>
-                  <p className="mt-1 text-4xl font-black text-blue-950">
-                    {selectedProgram.price}
-                  </p>
-                  <p className="mt-1 text-sm font-bold text-blue-700">
-                    {selectedProgram.priceDescription}
-                  </p>
-                </div>
-
-                <div className="mt-5 space-y-3">
-                  <InfoBox label="소요시간" value={selectedProgram.duration} />
-                  <InfoBox
-                    label="추천대상"
-                    value={selectedProgram.recommendedFor}
-                  />
-                  {selectedProgram.maxGuestsPerInstructor ? (
-                    <InfoBox
-                      label="진행기준"
-                      value={`강사 1명당 최대 ${selectedProgram.maxGuestsPerInstructor}명`}
-                    />
-                  ) : null}
-                </div>
-              </div>
-            </div>
-
-            <div className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-lg shadow-slate-200/60">
-              <h3 className="text-xl font-black text-slate-950">예약 절차</h3>
-
-              <div className="mt-5 space-y-3">
-                <GuideItem number="01" title="예약 신청" />
-                <GuideItem number="02" title="일정 및 해상 상황 확인" />
-                <GuideItem number="03" title="체험시간 확정 안내" />
-                <GuideItem number="04" title="방문 및 안전 브리핑" />
-              </div>
-            </div>
-
-            <div className="rounded-[2rem] border border-amber-200 bg-gradient-to-br from-amber-50 to-orange-50 p-6 shadow-lg shadow-amber-100/60">
-              <h3 className="text-lg font-black text-amber-950">안전 안내</h3>
-              <p className="mt-3 text-sm leading-7 text-amber-900">
-                해상 상황과 날씨에 따라 체험 시간이 조정되거나 예약이 변경될 수
-                있습니다. 음주 후 체험은 안전상 불가합니다.
-              </p>
-            </div>
-          </aside>
-        </div>
-      </section>
-
-      <section id="location" className="scroll-mt-24">
-        <Footer />
-      </section>
-    </main>
-  );
-}
-
-function HeroBadge({
-  title,
-  description,
-}: {
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className="rounded-3xl border border-white/10 bg-white/10 p-5 shadow-lg shadow-black/10 backdrop-blur-md">
-      <p className="font-black text-white">{title}</p>
-      <p className="mt-1 text-sm text-slate-300">{description}</p>
-    </div>
-  );
-}
-
-function MiniInfo({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between gap-4 rounded-2xl bg-slate-50 px-4 py-3">
-      <p className="text-xs font-black text-slate-500">{label}</p>
-      <p className="text-right text-sm font-bold text-slate-950">{value}</p>
-    </div>
-  );
-}
-
-function FormField({
-  label,
-  required,
-  children,
-}: {
-  label: string;
-  required?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <div>
-      <label className="text-sm font-black text-slate-800">
-        {label}
-        {required ? <span className="ml-1 text-red-500">*</span> : null}
-      </label>
-      {children}
-    </div>
-  );
-}
-
-function InfoBox({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-100">
-      <p className="text-xs font-black text-slate-500">{label}</p>
-      <p className="mt-1 text-sm font-bold leading-6 text-slate-950">{value}</p>
-    </div>
-  );
-}
-
-function GuideItem({ number, title }: { number: string; title: string }) {
-  return (
-    <div className="flex items-center gap-3 rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-100">
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-950 text-xs font-black text-white">
-        {number}
+          <div className="info">
+            <h3>안전 안내</h3>
+            <p>
+              해상 상황과 날씨에 따라 체험 시간이 조정되거나 예약이 변경될 수
+              있습니다. 음주 후 체험은 안전상 불가합니다.
+            </p>
+          </div>
+        </aside>
       </div>
-      <p className="text-sm font-bold text-slate-800">{title}</p>
+
+      <div className="mbar">
+        {submitErrorBox}
+        <div>
+          <p>
+            {selectedProgram.label}, {people}명<b>{amount.total}</b>
+          </p>
+          <button
+            type="submit"
+            form="reservation-form"
+            className="go"
+            disabled={submitting}
+          >
+            {submitLabel}
+          </button>
+        </div>
+      </div>
     </div>
+  );
+}
+
+function FieldError({ id, text }: { id: string; text?: string }) {
+  return (
+    <p id={id} className="err" role="alert">
+      {text}
+    </p>
   );
 }
