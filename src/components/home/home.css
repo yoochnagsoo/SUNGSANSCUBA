@@ -239,7 +239,8 @@ html:has(.hm) {
   .why ul{gap:24px 18px}
   .hero{--h:1040px}
   .hero>img{object-position:76% 0}
-  .hero h1{font-size:19vw;line-height:.86}
+  .hero h1{font-size:17.4vw;line-height:.88;white-space:nowrap}
+  .hero h1 span{display:block}
   .hero .below{padding-top:calc(var(--h)*.055)}
   .hero .below:before{content:'';position:absolute;inset:0;background:rgb(3 34 56/.45)}
   .hero .below>*{position:relative}

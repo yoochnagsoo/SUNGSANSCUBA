@@ -16,7 +16,9 @@ export default function Hero() {
 
       <div className="above">
         <div className="wrap">
-          <h1 translate="no">SEONG SAN SCUBA</h1>
+          <h1 translate="no">
+            SEONG SAN <span>SCUBA</span>
+          </h1>
         </div>
       </div>
 
