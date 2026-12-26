@@ -41,6 +41,101 @@ const KAKAO_MAP_URL =
 const GOOGLE_MAP_URL =
   "https://www.google.com/maps/search/?api=1&query=%EC%A0%9C%EC%A3%BC%20%EC%84%9C%EA%B7%80%ED%8F%AC%EC%8B%9C%20%EC%84%B1%EC%82%B0%EC%9D%8D%20%EC%9D%BC%EC%B6%9C%EB%A1%9C%20258-5%20%EC%84%B1%EC%82%B0%EC%8A%A4%EC%BF%A0%EB%B2%84%EB%A6%AC%EC%A1%B0%ED%8A%B8";
 
+export function HomeFooter() {
+  return (
+    <footer id="location">
+      <div className="wrap">
+        <div>
+          <p className="flogo">SEONG SAN SCUBA</p>
+          <p>Dive Center</p>
+          <p className="fp">
+            제주 성산의 아름다운 바다에서 체험다이빙, PADI 교육, 펀다이빙을
+            제공하는 프리미엄 다이빙 센터입니다.
+          </p>
+        </div>
+
+        <div>
+          <h2>Contact</h2>
+          <address>
+            <p>
+              <MapPin className="ic" size={20} aria-hidden="true" />
+              <span>
+                제주특별자치도 서귀포시 성산읍 일출로 258-5 (성산포리조트)
+              </span>
+            </p>
+            <div className="maps">
+              <a
+                href={NAVER_MAP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="네이버 지도에서 성산스쿠버 보기"
+              >
+                네이버
+              </a>
+              <a
+                href={KAKAO_MAP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="카카오맵에서 성산스쿠버 보기"
+              >
+                카카오
+              </a>
+              <a
+                href={GOOGLE_MAP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="구글맵에서 성산스쿠버 보기"
+              >
+                구글
+              </a>
+            </div>
+            <p>
+              <Phone className="ic" size={20} aria-hidden="true" />
+              <a href="tel:064-782-6117">064) 782-6117</a>
+            </p>
+            <p>
+              <Printer className="ic" size={20} aria-hidden="true" />
+              <span>064) 782-4117</span>
+            </p>
+            <p>
+              <Mail className="ic" size={20} aria-hidden="true" />
+              <a href="mailto:songjs147@naver.com">songjs147@naver.com</a>
+            </p>
+            <p>
+              <span className="ic">
+                <InstagramIcon size={20} />
+              </span>
+              <a
+                href="https://www.instagram.com/sungsanscuba"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="성산스쿠버 인스타그램 보기"
+              >
+                @sungsanscuba
+              </a>
+            </p>
+          </address>
+        </div>
+
+        <nav className="fmenu" aria-label="하단 메뉴">
+          <h2>Menu</h2>
+          <Link href="/about">센터소개</Link>
+          <Link href="/padi">PADI 교육</Link>
+          <Link href="/gallery">갤러리</Link>
+          <Link href="/reservation">예약하기</Link>
+        </nav>
+
+        <p className="legal">
+          <span>대표자 송지선</span>
+          <span>사업자번호 804-24-02099</span>
+          <span>통신판매업신고 제 2017-제주성산-0114호</span>
+          <span>© 2026 SEONG SAN SCUBA Dive Center. All rights reserved.</span>
+        </p>
+      </div>
+    </footer>
+  );
+}
+
 export default function Footer() {
   return (
     <footer className="bg-slate-950 text-white">

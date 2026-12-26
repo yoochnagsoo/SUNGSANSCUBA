@@ -1,5 +1,6 @@
 import Image from "next/image";
-import { ArrowRight } from "lucide-react";
+import Link from "next/link";
+import SectionHeading from "./SectionHeading";
 
 const courses = [
   {
@@ -34,58 +35,34 @@ const courses = [
 
 export default function PadiCourses() {
   return (
-    <section className="bg-slate-50 py-28">
-      <div className="mx-auto max-w-7xl px-6">
-        <div className="mb-16 text-center">
-          <p className="mb-4 text-sm font-bold uppercase tracking-[0.45em] text-sky-500">
-            PADI Courses
-          </p>
+    <section className="soft" id="courses">
+      <div className="wrap">
+        <SectionHeading
+          title="다이빙을 배우는 가장 확실한 방법"
+          label="PADI Courses"
+        >
+          체험다이빙부터 자격증 과정까지, SEONG SAN SCUBA에서 안전하고
+          체계적으로 시작하세요.
+        </SectionHeading>
 
-          <h2 className="text-4xl font-black text-slate-950 md:text-6xl">
-            다이빙을 배우는 가장 확실한 방법
-          </h2>
-
-          <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-slate-500">
-            체험다이빙부터 자격증 과정까지, SEONG SAN SCUBA에서 안전하고
-            체계적으로 시작하세요.
-          </p>
-        </div>
-
-        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
+        <div className="cs">
           {courses.map((course) => (
-            <article
-              key={course.title}
-              className="group overflow-hidden rounded-[34px] bg-white shadow-xl transition hover:-translate-y-2 hover:shadow-2xl"
-            >
-              <div className="relative h-72 overflow-hidden">
+            <Link key={course.title} href={course.href}>
+              <div className="ph">
                 <Image
                   src={course.image}
-                  alt={course.title}
+                  alt=""
                   fill
-                  className="object-cover transition duration-700 group-hover:scale-110"
+                  sizes="(max-width: 640px) 100vw, (max-width: 1080px) 50vw, 300px"
                 />
               </div>
-
-              <div className="p-7">
-                <p className="text-sm font-bold uppercase tracking-[0.25em] text-sky-500">
-                  {course.ko}
-                </p>
-
-                <h3 className="mt-3 text-2xl font-black text-slate-950">
-                  {course.title}
-                </h3>
-
-                <p className="mt-4 leading-7 text-slate-500">{course.desc}</p>
-
-                <a
-                  href={course.href}
-                  className="mt-7 inline-flex items-center gap-3 font-bold text-sky-600"
-                >
-                  자세히 보기
-                  <ArrowRight size={18} />
-                </a>
+              <div className="tx">
+                <h3>{course.ko}</h3>
+                <span className="e">{course.title}</span>
+                <p>{course.desc}</p>
+                <u>자세히 보기</u>
               </div>
-            </article>
+            </Link>
           ))}
         </div>
       </div>

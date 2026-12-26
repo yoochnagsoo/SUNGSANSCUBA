@@ -5,13 +5,13 @@ import Link from "next/link";
 import {
   ChevronLeft,
   ChevronRight,
-  MessageCircle,
   Waves,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { naverReviewUrl } from "@/data/reviews";
+import SectionHeading from "./SectionHeading";
 
 type Review = {
   id: string;
@@ -36,6 +36,7 @@ type ImageViewerState = {
 
 const INITIAL_HOME_REVIEW_COUNT = 3;
 const HOME_REVIEW_COUNT_STEP = 3;
+const LONG_COMMENT_LENGTH = 190;
 
 function ImageViewer({
   viewer,
@@ -215,141 +216,112 @@ function ImageViewer({
   );
 }
 
-function ReviewImageSlider({
-  reviewId,
-  userId,
-  program,
-  comment,
-  images,
+function ReviewPhotos({
+  review,
   onOpenViewer,
 }: {
-  reviewId: string;
-  userId: string;
-  program: string;
-  comment: string;
-  images: string[];
+  review: Review;
   onOpenViewer: (viewer: ImageViewerState) => void;
 }) {
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const stripRef = useRef<HTMLDivElement>(null);
+  const { images, program, userId, comment } = review;
 
-  useEffect(() => {
-    if (images.length <= 1) {
+  function move(direction: 1 | -1) {
+    const strip = stripRef.current;
+
+    if (!strip) {
       return;
     }
 
-    const timer = window.setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % images.length);
-    }, 3500);
+    const current = Math.round(strip.scrollLeft / strip.clientWidth);
+    const next = (current + direction + images.length) % images.length;
 
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, [images.length]);
-
-  function goPrevious() {
-    setCurrentIndex((prev) => {
-      if (prev === 0) {
-        return images.length - 1;
-      }
-
-      return prev - 1;
-    });
-  }
-
-  function goNext() {
-    setCurrentIndex((prev) => (prev + 1) % images.length);
+    strip.scrollTo({ left: next * strip.clientWidth, behavior: "smooth" });
   }
 
   if (images.length === 0) {
-    return (
-      <div className="flex h-56 items-center justify-center rounded-3xl bg-slate-800 text-sm font-semibold text-slate-400">
-        등록된 사진이 없습니다
-      </div>
-    );
+    return null;
   }
 
   return (
-    <div className="space-y-3">
-      <button
-        type="button"
-        onClick={() =>
-          onOpenViewer({
-            reviewId,
-            userId,
-            program,
-            comment,
-            images,
-            currentIndex,
-          })
-        }
-        className="group/image relative h-56 w-full overflow-hidden rounded-3xl bg-slate-800 text-left sm:h-64 lg:h-56"
-        aria-label={`${program} 리뷰 사진 크게 보기`}
-      >
-        {images.map((image, imageIndex) => (
-          <Image
-            key={`${reviewId}-${image}`}
-            src={image}
-            alt={`${program} 리뷰 사진 ${imageIndex + 1}`}
-            fill
-            sizes="(max-width: 768px) 90vw, 420px"
-            className={`object-cover transition-all duration-700 ${
-              imageIndex === currentIndex
-                ? "scale-100 opacity-100"
-                : "scale-105 opacity-0"
-            }`}
-            priority={imageIndex === 0}
-          />
+    <div className="rphoto">
+      <div className="strip" ref={stripRef}>
+        {images.map((image, index) => (
+          <button
+            key={image}
+            type="button"
+            className="s"
+            onClick={() =>
+              onOpenViewer({
+                reviewId: review.id,
+                userId,
+                program,
+                comment,
+                images,
+                currentIndex: index,
+              })
+            }
+            aria-label={`${userId} 님 후기 사진 ${index + 1} 크게 보기`}
+          >
+            <Image
+              src={image}
+              alt={`${program} 리뷰 사진 ${index + 1}`}
+              fill
+              sizes="(max-width: 1080px) 100vw, 420px"
+            />
+            {images.length > 1 ? (
+              <span className="cnt">
+                {index + 1} / {images.length}
+              </span>
+            ) : null}
+          </button>
         ))}
+      </div>
 
-        <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/20" />
-
-        <div className="absolute left-3 top-3 rounded-full bg-black/50 px-3 py-1 text-xs font-bold text-white backdrop-blur">
-          {currentIndex + 1} / {images.length}
-        </div>
-
-        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/50 px-4 py-2 text-xs font-bold text-white opacity-0 backdrop-blur transition group-hover/image:opacity-100">
-          사진 크게 보기 · 전체 후기 보기
-        </div>
-      </button>
-
-      {images.length > 1 && (
-        <div className="flex items-center justify-center gap-3">
+      {images.length > 1 ? (
+        <>
           <button
             type="button"
-            onClick={goPrevious}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur transition hover:bg-white/20"
+            className="arr p"
+            onClick={() => move(-1)}
             aria-label="이전 리뷰 사진"
           >
-            <ChevronLeft className="h-5 w-5" />
+            <ChevronLeft size={22} aria-hidden="true" />
           </button>
-
-          <div className="flex justify-center gap-2">
-            {images.map((image, imageIndex) => (
-              <button
-                key={`${reviewId}-dot-${image}`}
-                type="button"
-                onClick={() => setCurrentIndex(imageIndex)}
-                className={`h-2 rounded-full transition-all ${
-                  imageIndex === currentIndex
-                    ? "w-7 bg-cyan-300"
-                    : "w-2 bg-white/25 hover:bg-white/50"
-                }`}
-                aria-label={`${imageIndex + 1}번째 리뷰 사진 보기`}
-              />
-            ))}
-          </div>
-
           <button
             type="button"
-            onClick={goNext}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur transition hover:bg-white/20"
+            className="arr n"
+            onClick={() => move(1)}
             aria-label="다음 리뷰 사진"
           >
-            <ChevronRight className="h-5 w-5" />
+            <ChevronRight size={22} aria-hidden="true" />
           </button>
-        </div>
-      )}
+        </>
+      ) : null}
     </div>
+  );
+}
+
+function ReviewComment({ comment }: { comment: string }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const isLong = comment.length > LONG_COMMENT_LENGTH;
+
+  return (
+    <>
+      <blockquote className={isLong && !isOpen ? "rtext clip" : "rtext"}>
+        <p>“{comment}”</p>
+      </blockquote>
+      {isLong ? (
+        <button
+          type="button"
+          className="more"
+          onClick={() => setIsOpen((current) => !current)}
+          aria-expanded={isOpen}
+        >
+          {isOpen ? "접기" : "전체 후기 보기"}
+        </button>
+      ) : null}
+    </>
   );
 }
 
@@ -395,129 +367,69 @@ export default function Reviews() {
 
   return (
     <>
-      <div className="relative overflow-hidden bg-slate-950 px-4 py-24 text-white sm:px-6 lg:px-8">
-        <div className="absolute left-1/2 top-0 h-80 w-80 -translate-x-1/2 rounded-full bg-cyan-400/20 blur-3xl" />
-        <div className="absolute bottom-0 right-0 h-96 w-96 rounded-full bg-blue-500/10 blur-3xl" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(34,211,238,0.12),transparent_35%),radial-gradient(circle_at_bottom_right,rgba(59,130,246,0.12),transparent_35%)]" />
-
-        <div className="relative mx-auto max-w-7xl">
-          <div className="mb-12 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+      <section id="reviews">
+        <div className="wrap">
+          <div className="hd">
             <div>
-              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan-300/30 bg-cyan-300/10 px-4 py-2 text-sm font-semibold text-cyan-100">
-                <MessageCircle className="h-4 w-4" />
-                Real Review
-              </div>
-
-              <h2 className="text-3xl font-black tracking-tight sm:text-4xl lg:text-5xl">
-                다녀간 분들이 남겨준
-                <br />
-                <span className="text-cyan-300">성산 바다의 기록</span>
-              </h2>
-
-              <p className="mt-5 max-w-2xl text-base leading-8 text-slate-300 sm:text-lg">
+              <SectionHeading
+                label="Real Review"
+                title={
+                  <>
+                    다녀간 분들이 남겨준
+                    <br />
+                    성산 바다의 기록
+                  </>
+                }
+              >
                 성산스쿠버에서 체험다이빙, 보트다이빙, 스노클링을 경험한
                 고객들의 후기를 사진과 함께 소개합니다.
-              </p>
+              </SectionHeading>
             </div>
-
             <Link
               href={naverReviewUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex w-fit items-center justify-center rounded-full bg-white px-6 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/10 transition hover:-translate-y-0.5 hover:bg-cyan-100"
+              className="b3"
             >
               네이버 리뷰 전체보기
             </Link>
           </div>
 
-          {isLoading ? (
-            <div className="grid gap-6 lg:grid-cols-3">
-              {[1, 2, 3].map((item) => (
-                <div
-                  key={item}
-                  className="h-[460px] animate-pulse rounded-[2rem] bg-white/[0.06]"
-                />
-              ))}
-            </div>
-          ) : (
-            <>
-              <div className="grid gap-6 lg:grid-cols-3">
-                {homeReviews.map((review) => (
-                  <article
-                    key={review.id}
-                    className="group overflow-hidden rounded-[2rem] border border-white/10 bg-white/[0.06] shadow-2xl shadow-black/20 backdrop-blur transition hover:-translate-y-1 hover:border-cyan-300/40 hover:bg-white/[0.09]"
-                  >
-                    <div className="border-b border-white/10 p-5">
-                      <div className="flex items-center justify-between gap-4">
-                        <div>
-                          <p className="text-sm font-semibold text-slate-400">
-                            작성자
-                          </p>
-                          <p className="mt-1 text-lg font-black text-white">
-                            {review.userId}
-                          </p>
-                        </div>
-
-                        <div className="rounded-full border border-cyan-300/30 bg-cyan-300/10 px-4 py-2 text-sm font-bold text-cyan-100">
-                          {review.program}
-                        </div>
+          <div className="rl" aria-busy={isLoading}>
+            {isLoading
+              ? [1, 2, 3].map((item) => <div key={item} className="sk" />)
+              : homeReviews.map((review) => (
+                  <article key={review.id} className="rev">
+                    <ReviewPhotos review={review} onOpenViewer={setViewer} />
+                    <div className="rb">
+                      <div className="rh">
+                        <h3>{review.userId}</h3>
+                        <span>{review.program}</span>
                       </div>
-                    </div>
-
-                    <div className="space-y-5 p-5">
-                      <ReviewImageSlider
-                        reviewId={review.id}
-                        userId={review.userId}
-                        program={review.program}
-                        comment={review.comment}
-                        images={review.images}
-                        onOpenViewer={setViewer}
-                      />
-
-                      <div className="rounded-3xl bg-slate-950/50 p-5">
-                        <div className="mb-3 flex items-center gap-2 text-cyan-200">
-                          <Waves className="h-4 w-4" />
-                          <span className="text-sm font-bold">
-                            Review Comment
-                          </span>
-                        </div>
-
-                        <p className="line-clamp-3 text-base leading-8 text-slate-100">
-                          “{review.comment}”
-                        </p>
-
-                        <p className="mt-4 text-xs font-semibold text-cyan-200/80">
-                          사진을 클릭하면 전체 후기를 볼 수 있습니다.
-                        </p>
-                      </div>
+                      <ReviewComment comment={review.comment} />
                     </div>
                   </article>
                 ))}
-              </div>
+          </div>
 
-              {hasMoreReviews ? (
-                <div className="mt-10 flex justify-center">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setVisibleReviewCount(
-                        (current) => current + HOME_REVIEW_COUNT_STEP,
-                      )
-                    }
-                    className="inline-flex rounded-full border border-white/15 bg-white/10 px-6 py-3 text-sm font-black text-white backdrop-blur transition hover:bg-white/20"
-                  >
-                    리뷰 더보기
-                  </button>
-                </div>
-              ) : null}
-            </>
-          )}
-
-          <p className="mt-8 text-center text-sm text-slate-500">
-            리뷰 이미지는 관리자가 직접 선별하여 등록한 사진입니다.
-          </p>
+          <div className="end">
+            {hasMoreReviews ? (
+              <button
+                type="button"
+                className="b3"
+                onClick={() =>
+                  setVisibleReviewCount(
+                    (current) => current + HOME_REVIEW_COUNT_STEP,
+                  )
+                }
+              >
+                리뷰 더보기
+              </button>
+            ) : null}
+            <p>리뷰 이미지는 관리자가 직접 선별하여 등록한 사진입니다.</p>
+          </div>
         </div>
-      </div>
+      </section>
 
       {viewer && (
         <ImageViewer

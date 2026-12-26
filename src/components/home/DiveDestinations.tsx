@@ -1,16 +1,14 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useState } from "react";
 import {
-  ChevronLeft,
-  ChevronRight,
-  Gauge,
-  ImageIcon,
-  Thermometer,
-  Waves,
-  X,
-} from "lucide-react";
+  type KeyboardEvent as ReactKeyboardEvent,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import { ChevronLeft, ChevronRight, Maximize, X } from "lucide-react";
+import SectionHeading from "./SectionHeading";
 
 type DiveDestinationWaterTemperature = {
   season: string;
@@ -197,265 +195,185 @@ export default function DiveDestinations() {
     setPreviewImageUrl(null);
   }
 
-  if (!isLoaded) {
-    return null;
+  useEffect(() => {
+    if (!previewImageUrl) {
+      return;
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setPreviewImageUrl(null);
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [previewImageUrl]);
+
+  function handleTabKeyDown(event: ReactKeyboardEvent<HTMLButtonElement>) {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[
+      event.key
+    ];
+
+    if (!step) {
+      return;
+    }
+
+    event.preventDefault();
+
+    const count = visibleDestinations.length;
+    const next = (activeIndex + step + count) % count;
+
+    selectDestination(next);
+    document.getElementById(`dive-tab-${next}`)?.focus();
   }
 
-  if (visibleDestinations.length === 0 || !activeDestination) {
+  if (isLoaded && !activeDestination) {
     return null;
   }
 
   return (
     <>
-      <section className="relative overflow-hidden bg-white py-24 sm:py-28">
-        <div className="absolute inset-x-0 bottom-0 h-px bg-slate-100" />
+      <section id="destinations">
+        <div className="wrap">
+          <SectionHeading
+            title="제주 성산의 대표 다이빙 포인트"
+            label="Jeju Dive Destinations"
+          >
+            SEONG SAN SCUBA가 안내하는 제주 동부권의 아름다운 바다를
+            만나보세요.
+          </SectionHeading>
 
-        <div className="mx-auto max-w-7xl px-6 lg:px-8">
-          <div className="text-center">
-            <p className="text-sm font-black uppercase tracking-[0.55em] text-sky-500">
-              Jeju Dive Destinations
-            </p>
-
-            <h2 className="mt-5 text-4xl font-black tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
-              제주 성산의 대표 다이빙 포인트
-            </h2>
-
-            <p className="mt-6 text-base font-medium text-slate-500 sm:text-lg">
-              SEONG SAN SCUBA가 안내하는 제주 동부권의 아름다운 바다를 만나보세요.
-            </p>
-          </div>
-
-          <div className="mt-12 flex flex-wrap justify-center gap-3">
-            {visibleDestinations.map((destination, index) => {
-              const active = index === activeIndex;
-
-              return (
-                <button
-                  key={destination.id}
-                  type="button"
-                  onClick={() => selectDestination(index)}
-                  className={[
-                    "rounded-full px-6 py-3 text-sm font-black shadow-sm transition",
-                    active
-                      ? "bg-slate-950 text-white shadow-xl shadow-slate-950/15"
-                      : "bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-950",
-                  ].join(" ")}
-                >
-                  {destination.title}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="mt-10 overflow-hidden rounded-[2rem] bg-slate-950 shadow-2xl shadow-slate-950/15 lg:rounded-[2.5rem]">
-            <div className="grid min-h-[560px] lg:grid-cols-2">
-              <div className="relative min-h-[360px] overflow-hidden bg-slate-200 lg:min-h-[560px]">
-                {activeImageUrl ? (
+          {!activeDestination ? (
+            <div className="sk dsk" aria-busy="true" />
+          ) : (
+            <>
+              <div className="tabs" role="tablist" aria-label="다이빙 포인트">
+                {visibleDestinations.map((destination, index) => (
                   <button
+                    key={destination.id}
+                    id={`dive-tab-${index}`}
                     type="button"
-                    onClick={() => openPreview(activeImageUrl)}
-                    className="group absolute inset-0"
-                    aria-label={`${activeDestination.title} 이미지 크게 보기`}
+                    role="tab"
+                    aria-selected={index === activeIndex}
+                    aria-controls="dive-panel"
+                    tabIndex={index === activeIndex ? 0 : -1}
+                    onClick={() => selectDestination(index)}
+                    onKeyDown={handleTabKeyDown}
                   >
-                    <Image
-                      src={activeImageUrl}
-                      alt={activeDestination.title}
-                      fill
-                      priority
-                      sizes="(max-width: 1024px) 100vw, 50vw"
-                      className="object-cover transition duration-700 group-hover:scale-105"
-                    />
-
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/25 via-transparent to-transparent" />
-
-                    <div className="absolute bottom-5 left-5 rounded-full bg-slate-950/55 px-4 py-2 text-xs font-black text-white opacity-0 backdrop-blur transition group-hover:opacity-100">
-                      이미지 크게 보기
-                    </div>
+                    {destination.title}
                   </button>
-                ) : (
-                  <div className="flex h-full min-h-[360px] items-center justify-center bg-slate-200 lg:min-h-[560px]">
-                    <div className="text-center text-slate-500">
-                      <ImageIcon className="mx-auto h-12 w-12" />
-                      <p className="mt-3 text-sm font-bold">
-                        등록된 이미지가 없습니다
-                      </p>
-                    </div>
-                  </div>
-                )}
+                ))}
+              </div>
 
-                {activeImages.length > 1 ? (
-                  <>
+              <div
+                className="panel"
+                id="dive-panel"
+                role="tabpanel"
+                aria-labelledby={`dive-tab-${activeIndex}`}
+              >
+                <div className="shot">
+                  {activeImageUrl ? (
                     <button
                       type="button"
-                      onClick={() => moveImage("prev")}
-                      className="absolute left-5 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur transition hover:bg-white/25"
-                      aria-label="이전 이미지"
+                      className="big"
+                      onClick={() => openPreview(activeImageUrl)}
+                      aria-label={`${activeDestination.title} 이미지 크게 보기`}
                     >
-                      <ChevronLeft className="h-6 w-6" />
+                      <Image
+                        src={activeImageUrl}
+                        alt={activeDestination.title}
+                        fill
+                        sizes="(max-width: 1080px) 100vw, 660px"
+                      />
+                      <span className="zoomlabel">
+                        <Maximize size={16} aria-hidden="true" />
+                        이미지 크게 보기
+                      </span>
                     </button>
+                  ) : (
+                    <div className="big state">등록된 이미지가 없습니다</div>
+                  )}
 
-                    <button
-                      type="button"
-                      onClick={() => moveImage("next")}
-                      className="absolute right-5 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur transition hover:bg-white/25"
-                      aria-label="다음 이미지"
-                    >
-                      <ChevronRight className="h-6 w-6" />
-                    </button>
-
-                    <div className="absolute bottom-5 left-1/2 z-10 flex -translate-x-1/2 gap-2 rounded-full bg-slate-950/40 px-3 py-2 backdrop-blur">
+                  {activeImages.length > 1 ? (
+                    <div className="thumbs">
                       {activeImages.map((imageUrl, index) => (
                         <button
                           key={`${imageUrl}-${index}`}
                           type="button"
                           onClick={() => setImageIndex(index)}
-                          className={[
-                            "h-2.5 rounded-full transition",
-                            index === imageIndex
-                              ? "w-8 bg-white"
-                              : "w-2.5 bg-white/50 hover:bg-white/80",
-                          ].join(" ")}
-                          aria-label={`${index + 1}번째 이미지 보기`}
-                        />
+                          aria-label={`${activeDestination.title} 사진 ${index + 1}`}
+                          aria-current={index === imageIndex ? "true" : undefined}
+                        >
+                          <Image src={imageUrl} alt="" fill sizes="68px" />
+                        </button>
                       ))}
                     </div>
-                  </>
-                ) : null}
-              </div>
+                  ) : null}
+                </div>
 
-              <div className="flex items-center bg-slate-950 px-8 py-10 text-white sm:px-12 lg:px-14">
-                <div className="w-full">
+                <div className="info">
                   {activeDestination.subtitle ? (
-                    <p className="text-sm font-black uppercase tracking-[0.55em] text-cyan-300">
-                      {activeDestination.subtitle}
-                    </p>
+                    <p className="sub">{activeDestination.subtitle}</p>
                   ) : null}
-
-                  <h3 className="mt-5 text-5xl font-black tracking-tight text-white">
-                    {activeDestination.title}
-                  </h3>
-
-                  {activeDestination.level ? (
-                    <div className="mt-6 inline-flex max-w-full items-center gap-3 rounded-full bg-white/10 px-5 py-3">
-                      <Gauge className="h-5 w-5 shrink-0 text-cyan-300" />
-                      <span className="shrink-0 text-sm font-medium text-slate-400">
-                        난이도
-                      </span>
-                      <span className="text-sm font-black text-white">
-                        {activeDestination.level}
-                      </span>
-                    </div>
-                  ) : null}
-
+                  <h3>{activeDestination.title}</h3>
                   {activeDestination.description ? (
-                    <p className="mt-7 max-w-xl text-base font-semibold leading-8 text-slate-100 sm:text-lg">
-                      {activeDestination.description}
-                    </p>
+                    <p className="desc">{activeDestination.description}</p>
                   ) : null}
 
-                  <div className="mt-8 grid gap-3">
+                  <dl className="facts">
+                    {activeDestination.level ? (
+                      <div>
+                        <dt>난이도</dt>
+                        <dd>{activeDestination.level}</dd>
+                      </div>
+                    ) : null}
                     {activeDestination.depth ? (
-                      <div className="rounded-2xl bg-white/10 p-4">
-                        <div className="flex items-center gap-3">
-                          <Waves className="h-5 w-5 shrink-0 text-cyan-300" />
-                          <p className="text-sm font-medium text-slate-400">
-                            수심
-                          </p>
-                          <p className="ml-auto text-sm font-black text-white">
-                            {activeDestination.depth}
-                          </p>
-                        </div>
+                      <div>
+                        <dt>수심</dt>
+                        <dd>
+                          {activeDestination.depth}
+                          {/\d$/.test(activeDestination.depth) ? "m" : ""}
+                        </dd>
                       </div>
                     ) : null}
+                  </dl>
 
-                    {activeWaterTemperatures.length > 0 ? (
-                      <div className="rounded-2xl bg-white/10 p-4">
-                        <div className="mb-3 flex items-center gap-3">
-                          <Thermometer className="h-5 w-5 shrink-0 text-cyan-300" />
-                          <p className="text-sm font-medium text-slate-400">
-                            계절별 수온
-                          </p>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                          {activeWaterTemperatures.map((item, index) => (
-                            <div
-                              key={`${item.season}-${index}`}
-                              className="rounded-xl bg-slate-950/35 px-3 py-2 text-center ring-1 ring-white/5"
-                            >
-                              <p className="text-xs font-black text-white">
-                                {item.season}
-                              </p>
-                              {item.months ? (
-                                <p className="mt-0.5 text-[10px] font-medium text-slate-400">
-                                  {item.months}
-                                </p>
-                              ) : null}
-                              <p className="mt-1 text-xs font-black text-cyan-200">
-                                {item.temperature}
-                              </p>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    ) : null}
-                  </div>
+                  {activeWaterTemperatures.length > 0 ? (
+                    <table className="temps">
+                      <caption>계절별 수온</caption>
+                      <tbody>
+                        {activeWaterTemperatures.map((item, index) => (
+                          <tr key={`${item.season}-${index}`}>
+                            <th scope="row">
+                              {item.season} <small>{item.months}</small>
+                            </th>
+                            <td>{item.temperature}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  ) : null}
 
                   {activeDestination.highlights.length > 0 ? (
-                    <div className="mt-8">
-                      <p className="text-sm font-black uppercase tracking-[0.35em] text-slate-400">
-                        Highlights
-                      </p>
-
-                      <div className="mt-4 flex flex-wrap gap-3">
+                    <div className="hl">
+                      <h4>Highlights</h4>
+                      <ul>
                         {activeDestination.highlights.map((highlight) => (
-                          <span
-                            key={highlight}
-                            className="inline-flex rounded-full bg-white/10 px-4 py-2 text-sm font-black text-white"
-                          >
-                            {highlight}
-                          </span>
+                          <li key={highlight}>{highlight}</li>
                         ))}
-                      </div>
+                      </ul>
                     </div>
                   ) : null}
                 </div>
               </div>
-            </div>
-          </div>
-
-          {activeImages.length > 1 ? (
-            <div className="mt-5 flex justify-center gap-3 overflow-x-auto pb-2">
-              {activeImages.map((imageUrl, index) => (
-                <button
-                  key={`${imageUrl}-thumbnail-${index}`}
-                  type="button"
-                  onClick={() => {
-                    setImageIndex(index);
-                    openPreview(imageUrl);
-                  }}
-                  className={[
-                    "relative h-20 w-28 shrink-0 overflow-hidden rounded-2xl bg-slate-200 ring-2 transition hover:scale-105",
-                    index === imageIndex
-                      ? "ring-cyan-400"
-                      : "ring-transparent hover:ring-slate-300",
-                  ].join(" ")}
-                >
-                  <Image
-                    src={imageUrl}
-                    alt={`${activeDestination.title} 썸네일 ${index + 1}`}
-                    fill
-                    sizes="112px"
-                    className="object-cover"
-                  />
-                </button>
-              ))}
-            </div>
-          ) : null}
+            </>
+          )}
         </div>
       </section>
 
-      {previewImageUrl ? (
+      {previewImageUrl && activeDestination ? (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-4"
           onClick={closePreview}

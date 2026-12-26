@@ -1,3 +1,5 @@
+import HomeHeader from "@/components/home/HomeHeader";
+import HomePrograms from "@/components/home/HomePrograms";
 import Hero from "@/components/home/Hero";
 import AboutSection from "@/components/home/AboutSection";
 import WhyChooseUs from "@/components/home/WhyChooseUs";
@@ -8,11 +10,12 @@ import Reviews from "@/components/home/Reviews";
 
 import FAQ from "@/components/home/FAQ";
 import ReservationCTA from "@/components/home/ReservationCTA";
-import Footer from "@/components/layout/Footer";
+import { HomeFooter } from "@/components/layout/Footer";
 
-import ProgramGuide from "@/components/ProgramGuide";
 import { siteUrl } from "@/lib/site";
 import { loadMetadata } from "@/lib/seoStore";
+
+import "@/components/home/home.css";
 
 export const revalidate = 3600;
 
@@ -40,51 +43,33 @@ const business = {
 
 export default function Home() {
   return (
-    <main className="min-h-screen bg-white">
+    <div className="hm">
+      <link
+        rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+        precedence="default"
+      />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(business) }}
       />
-      <Hero />
-      <ProgramGuide />
-
-      <section id="about" className="scroll-mt-24">
+      <a className="skip" href="#main">
+        본문으로 건너뛰기
+      </a>
+      <HomeHeader />
+      <main id="main">
+        <Hero />
+        <HomePrograms />
         <AboutSection />
-      </section>
-
-      <section id="why" className="scroll-mt-24">
         <WhyChooseUs />
-      </section>
-
-      <section id="destinations" className="scroll-mt-24">
         <DiveDestinations />
-      </section>
-
-      <section id="courses" className="scroll-mt-24">
         <PadiCourses />
-      </section>
-
-      <section id="gallery" className="scroll-mt-24">
         <Gallery />
-      </section>
-
-      <section id="reviews" className="scroll-mt-24">
         <Reviews />
-      </section>
-
-    
-
-      <section id="faq" className="scroll-mt-24">
         <FAQ />
-      </section>
-
-      <section id="reservation" className="scroll-mt-24">
         <ReservationCTA />
-      </section>
-
-      <section id="location" className="scroll-mt-24">
-        <Footer />
-      </section>
-    </main>
+      </main>
+      <HomeFooter />
+    </div>
   );
 }

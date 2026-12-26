@@ -1,5 +1,7 @@
 import Image from "next/image";
-import { ArrowRight, ShieldCheck, Waves, Users } from "lucide-react";
+import Link from "next/link";
+import { ShieldCheck, Waves, Users } from "lucide-react";
+import SectionHeading from "./SectionHeading";
 
 const features = [
   {
@@ -21,84 +23,61 @@ const features = [
 
 export default function AboutSection() {
   return (
-    <section className="bg-white py-28">
-      <div className="mx-auto max-w-7xl px-6">
-        <div className="grid items-center gap-20 lg:grid-cols-2">
-          <div>
-            <p className="mb-5 text-sm font-bold uppercase tracking-[0.45em] text-sky-500">
-              About SEONG SAN SCUBA
-            </p>
-
-            <h2 className="text-5xl font-black leading-tight text-slate-950 md:text-6xl">
-              제주 성산의 바다를
-              <br />
-              가장 아름답게
-              <br />
-              경험하는 방법
-            </h2>
-
-            <p className="mt-8 max-w-2xl text-lg leading-9 text-slate-600">
-              SEONG SAN SCUBA Dive Center는 제주 성산의 아름다운 바다에서
-              체험다이빙, PADI 교육, 펀다이빙을 제공하는 프리미엄 다이빙
-              센터입니다. 처음 바다를 만나는 순간부터 자격증 교육까지,
-              안전하고 특별한 경험을 만들어 드립니다.
-            </p>
-
-            <div className="mt-10 grid gap-5">
-              {features.map((item) => {
-                const Icon = item.icon;
-
-                return (
-                  <div
-                    key={item.title}
-                    className="flex gap-5 rounded-3xl border border-slate-200 p-6 transition hover:border-sky-400 hover:shadow-xl"
-                  >
-                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-sky-100 text-sky-600">
-                      <Icon size={28} />
-                    </div>
-
-                    <div>
-                      <h3 className="text-xl font-bold text-slate-950">
-                        {item.title}
-                      </h3>
-                      <p className="mt-2 leading-7 text-slate-500">
-                        {item.desc}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <a
-              href="/about"
-              className="mt-12 inline-flex items-center gap-4 rounded-full bg-slate-950 px-8 py-4 font-bold text-white transition hover:bg-sky-500"
-            >
-              센터 소개 보기
-              <ArrowRight size={20} />
-            </a>
+    <section className="soft" id="about">
+      <div className="wrap ab">
+        <div className="pic">
+          <div className="ph">
+            <Image
+              src="/images/about/about-01.jpg"
+              alt="SEONG SAN SCUBA Dive Center"
+              fill
+              sizes="(max-width: 1080px) 100vw, 600px"
+            />
           </div>
+          <p className="yrs">
+            <b>10+</b>
+            Years Experience
+            <br />
+            제주 성산 다이빙 경험
+          </p>
+        </div>
 
-          <div className="relative">
-            <div className="relative h-[620px] overflow-hidden rounded-[44px] shadow-2xl">
-              <Image
-                src="/images/about/about-01.jpg"
-                alt="SEONG SAN SCUBA Dive Center"
-                fill
-                className="object-cover"
-              />
-            </div>
+        <div>
+          <SectionHeading
+            label="About SEONG SAN SCUBA"
+            title={
+              <>
+                제주 성산의 바다를
+                <br />
+                가장 아름답게
+                <br />
+                경험하는 방법
+              </>
+            }
+          >
+            SEONG SAN SCUBA Dive Center는 제주 성산의 아름다운 바다에서
+            체험다이빙, PADI 교육, 펀다이빙을 제공하는 프리미엄 다이빙
+            센터입니다. 처음 바다를 만나는 순간부터 자격증 교육까지, 안전하고
+            특별한 경험을 만들어 드립니다.
+          </SectionHeading>
 
-            <div className="absolute -bottom-8 left-8 rounded-3xl bg-white/90 p-8 shadow-2xl backdrop-blur">
-              <p className="text-5xl font-black text-sky-500">10+</p>
-              <p className="mt-2 font-bold text-slate-950">
-                Years Experience
-              </p>
-              <p className="mt-1 text-sm text-slate-500">
-                제주 성산 다이빙 경험
-              </p>
-            </div>
-          </div>
+          <ul className="vals">
+            {features.map((item) => {
+              const Icon = item.icon;
+
+              return (
+                <li key={item.title}>
+                  <Icon className="ic" size={26} aria-hidden="true" />
+                  <h3>{item.title}</h3>
+                  <p>{item.desc}</p>
+                </li>
+              );
+            })}
+          </ul>
+
+          <Link href="/about" className="b3">
+            센터 소개 보기
+          </Link>
         </div>
       </div>
     </section>

@@ -1,8 +1,6 @@
-"use client";
-
 import { openWater } from "@/lib/programs";
-import { useState } from "react";
 import { ChevronDown } from "lucide-react";
+import SectionHeading from "./SectionHeading";
 
 const faqs = [
   {
@@ -24,57 +22,23 @@ const faqs = [
 ];
 
 export default function FAQ() {
-  const [open, setOpen] = useState<number | null>(0);
-
   return (
-    <section className="bg-slate-50 py-32">
-      <div className="mx-auto max-w-4xl px-6">
-        <div className="mb-14 text-center">
-          <p className="mb-4 text-sm font-bold uppercase tracking-[0.45em] text-sky-500">
-            FAQ
-          </p>
+    <section className="faq soft" id="faq">
+      <div className="wrap">
+        <SectionHeading title="자주 묻는 질문" label="FAQ">
+          SEONG SAN SCUBA 이용 전 가장 많이 궁금해하시는 내용을 정리했습니다.
+        </SectionHeading>
 
-          <h2 className="text-4xl font-black text-slate-950 md:text-6xl">
-            자주 묻는 질문
-          </h2>
-
-          <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-slate-500">
-            SEONG SAN SCUBA 이용 전 가장 많이 궁금해하시는 내용을 정리했습니다.
-          </p>
-        </div>
-
-        <div className="space-y-4">
-          {faqs.map((item, index) => {
-            const isOpen = open === index;
-
-            return (
-              <div
-                key={item.q}
-                className="overflow-hidden rounded-3xl bg-white shadow-lg"
-              >
-                <button
-                  onClick={() => setOpen(isOpen ? null : index)}
-                  className="flex w-full items-center justify-between gap-6 px-8 py-7 text-left"
-                >
-                  <span className="text-lg font-black text-slate-950">
-                    {item.q}
-                  </span>
-
-                  <ChevronDown
-                    className={`shrink-0 text-sky-500 transition ${
-                      isOpen ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
-
-                {isOpen && (
-                  <div className="px-8 pb-8 text-lg leading-8 text-slate-600">
-                    {item.a}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+        <div className="q2">
+          {faqs.map((item, index) => (
+            <details key={item.q} name="faq" open={index === 0}>
+              <summary>
+                {item.q}
+                <ChevronDown className="ic" size={20} aria-hidden="true" />
+              </summary>
+              <p>{item.a}</p>
+            </details>
+          ))}
         </div>
       </div>
     </section>
